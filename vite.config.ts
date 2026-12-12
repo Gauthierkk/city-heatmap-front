@@ -42,11 +42,15 @@ export default defineConfig({
   base: '/city-heatmap-front/',
   plugins: [react(), serveData()],
   build: {
-    rollupOptions: {
+    // Vite 8 bundles with Rolldown: vendor chunks are declared as groups (the
+    // Rollup object form of `manualChunks` is gone).
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          maplibre: ['maplibre-gl'],
-          react: ['react', 'react-dom'],
+        codeSplitting: {
+          groups: [
+            { name: 'maplibre', test: /node_modules[\\/]maplibre-gl[\\/]/ },
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+          ],
         },
       },
     },
