@@ -91,9 +91,10 @@ export function extractBoundary(data: unknown): Polygon | MultiPolygon | null {
 
 // Tree files are normalised into a FeatureCollection of Point features, each
 // carrying its species (species_fr / species_en) so every coordinate is bound to
-// a name and the heatmap / species filter consume one shape. Three on-disk forms
-// are accepted: the compact `trees-columnar-v1` payload (a species lookup table +
-// parallel coordinate / index arrays - the worker's current output), a plain
+// a name and the heatmap / species filter consume one shape. Four on-disk forms
+// are accepted: the compact `trees-columnar-v2` payload (a species lookup table +
+// parallel delta-encoded coordinate / index arrays - the worker's current
+// output), its predecessor `trees-columnar-v1` (decimal coordinate pairs), a plain
 // FeatureCollection, and a legacy bare MultiPoint. Returns null if the payload
 // holds no usable points.
 export function extractTreePoints(data: unknown): FeatureCollection<Point> | null {
@@ -105,24 +106,42 @@ export function extractTreePoints(data: unknown): FeatureCollection<Point> | nul
     features?: Array<{ geometry?: { type?: string } }>
   } | null
 
-  // Columnar format: a frequency-sorted species table indexed per point. Expand
+  // Columnar formats: a frequency-sorted species table indexed per point. Expand
   // into Point features, resolving each species from the table - the assigned
   // strings are the table's own references, so no per-point string copies.
-  if (obj?.format === 'trees-columnar-v1') {
-    const { species, coordinates, speciesIndex } = obj as unknown as {
+  // v2 stores the coordinates as sorted, delta-encoded integers (degrees ×
+  // `scale`) in parallel `lon` / `lat` arrays; v1 as `[lon, lat]` decimal pairs.
+  if (obj?.format === 'trees-columnar-v2' || obj?.format === 'trees-columnar-v1') {
+    const { species, speciesIndex, coordinates, lon, lat, scale } = obj as unknown as {
       species?: { fr?: string; en?: string }[]
-      coordinates?: Position[]
       speciesIndex?: number[]
+      coordinates?: Position[]
+      lon?: number[]
+      lat?: number[]
+      scale?: number
     }
-    if (!Array.isArray(species) || !Array.isArray(coordinates) || !Array.isArray(speciesIndex)) {
-      return null
+    if (!Array.isArray(species) || !Array.isArray(speciesIndex)) return null
+    let coords: Position[]
+    if (obj.format === 'trees-columnar-v2') {
+      if (!Array.isArray(lon) || !Array.isArray(lat) || !scale) return null
+      coords = new Array<Position>(lon.length)
+      let x = 0
+      let y = 0
+      for (let i = 0; i < lon.length; i++) {
+        x += lon[i]
+        y += lat[i]
+        coords[i] = [x / scale, y / scale]
+      }
+    } else {
+      if (!Array.isArray(coordinates)) return null
+      coords = coordinates
     }
-    const features = coordinates.map((coords, i): Feature<Point> => {
+    const features = coords.map((point, i): Feature<Point> => {
       const sp = species[speciesIndex[i]] ?? { fr: '', en: '' }
       return {
         type: 'Feature',
         properties: { species_fr: sp.fr ?? '', species_en: sp.en ?? '' },
-        geometry: { type: 'Point', coordinates: coords },
+        geometry: { type: 'Point', coordinates: point },
       }
     })
     return features.length ? { type: 'FeatureCollection', features } : null
