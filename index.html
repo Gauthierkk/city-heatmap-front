@@ -4,13 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Paris Heatmap</title>
-    <!-- Warm up the OSM tile connection before MapLibre boots -->
-    <link rel="preconnect" href="https://tile.openstreetmap.org" crossorigin />
+    <!-- Warm up the basemap (OpenFreeMap) connection before MapLibre boots -->
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
     <!-- Start the default city's data fetch in parallel with JS boot. The
          %BASE_URL% prefix keeps Vite from bundling ./data/* as a build asset
-         (it lives outside public/ and is served by the serve-data plugin). -->
-    <link rel="preload" href="%BASE_URL%data/places/paris/food.geojson" as="fetch" />
-    <link rel="preload" href="%BASE_URL%data/boundaries/paris.geojson" as="fetch" />
+         (it lives outside public/ and is served by the serve-data plugin).
+         `crossorigin` is required: fetch() runs in CORS mode, and without the
+         attribute the browser does not reuse the preload and downloads twice. -->
+    <link rel="preload" href="%BASE_URL%data/places/paris/food.geojson" as="fetch" crossorigin />
+    <link rel="preload" href="%BASE_URL%data/boundaries/paris.geojson" as="fetch" crossorigin />
   </head>
   <body>
     <div id="root"></div>
