@@ -1,4 +1,5 @@
 import { cpSync, createReadStream, existsSync, statSync } from 'node:fs'
+import { sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -23,7 +24,8 @@ function serveData(): Plugin {
         if (base !== '/' && url.startsWith(base)) url = '/' + url.slice(base.length)
         if (!url.startsWith('/data/')) return next()
         const file = fileURLToPath(new URL('.' + url.slice('/data'.length), new URL('./data/', import.meta.url)))
-        if (!file.startsWith(dataDir) || !existsSync(file) || !statSync(file).isFile()) return next()
+        // `sep` suffix: a bare prefix test would also accept siblings such as ./data-old
+        if (!file.startsWith(dataDir + sep) || !existsSync(file) || !statSync(file).isFile()) return next()
         res.setHeader('Content-Type', 'application/geo+json')
         createReadStream(file).pipe(res)
       })
