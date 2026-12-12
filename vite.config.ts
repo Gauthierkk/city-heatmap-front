@@ -37,10 +37,45 @@ function serveData(): Plugin {
   }
 }
 
+// GitHub Pages cannot send response headers, so the Content-Security-Policy
+// ships as a <meta> tag. Build only: the dev server needs inline scripts (React
+// refresh) and a websocket (HMR). Every origin the app talks to is listed here:
+// OpenFreeMap (style, tiles, glyphs, sprites) and Nominatim (address search).
+// `data:` / `blob:` cover the distance-field PNG and MapLibre's worker + images;
+// inline style attributes are needed for the popup type badges.
+// Note: `frame-ancestors` is ignored in a <meta> policy (it needs a real header).
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "style-src-attr 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self' data: blob: https://tiles.openfreemap.org https://nominatim.openstreetmap.org",
+  'worker-src blob:',
+  'child-src blob:',
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ')
+
+function cspMeta(): Plugin {
+  return {
+    name: 'csp-meta',
+    apply: 'build',
+    transformIndexHtml: () => [
+      {
+        tag: 'meta',
+        attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
+        injectTo: 'head-prepend',
+      },
+    ],
+  }
+}
+
 export default defineConfig({
   // served from https://<user>.github.io/city-heatmap-front/
   base: '/city-heatmap-front/',
-  plugins: [react(), serveData()],
+  plugins: [react(), serveData(), cspMeta()],
   build: {
     // Vite 8 bundles with Rolldown: vendor chunks are declared as groups (the
     // Rollup object form of `manualChunks` is gone).

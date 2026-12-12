@@ -46,6 +46,9 @@ npm run preview    # serve the build locally to check it
   `./data/*` at `/data/*` in dev and copies the tree into `dist/` at build, so no
   host-specific config is needed. Transit line pictograms are static assets in
   `public/lines/`.
+- The production build adds a **Content-Security-Policy** `<meta>` tag (see `CSP`
+  in `vite.config.ts`). It allows only this site, OpenFreeMap and Nominatim. If
+  you change the basemap or the geocoder, add the new origin there.
 
 ## Use your own city
 
