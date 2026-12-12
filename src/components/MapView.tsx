@@ -132,13 +132,19 @@ function metresRadiusExpression(
   ] as unknown as maplibregl.ExpressionSpecification
 }
 
-// HTML-escape user/data text before splicing it into a popup string.
+// HTML-escape user/data text before splicing it into a popup string. Quotes are
+// escaped too: the text also lands inside attribute values (src, alt, title).
 const escapeHtml = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
 
 // One coloured type badge (escapes its own label).
 const badge = (color: string, label: string) =>
-  `<span class="type-badge" style="background:${color}">${escapeHtml(label)}</span>`
+  `<span class="type-badge" style="background:${escapeHtml(color)}">${escapeHtml(label)}</span>`
 
 // Common popup shell: a bold title over a badge row, plus any extra rows.
 const popupShell = (title: string, badges: string, extra = '') => `
@@ -156,7 +162,7 @@ function lineBulletsHtml(lines: TransitLine[], lang: Lang): string {
       const label = escapeHtml(lineLabel(l, lang))
       const src = lineBulletSrc(l.picto)
       return src
-        ? `<img class="line-bullet" src="${src}" alt="${label}" title="${label}" />`
+        ? `<img class="line-bullet" src="${escapeHtml(src)}" alt="${label}" title="${label}" />`
         : `<span class="line-bullet-text" title="${label}">${escapeHtml(l.line)}</span>`
     })
     .join('')
