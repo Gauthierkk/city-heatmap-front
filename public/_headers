@@ -1,0 +1,9 @@
+# Cloudflare only (GitHub Pages ignores this file). The Content-Security-Policy is a <meta> tag
+# from vite.config.ts; these are the headers a <meta> tag cannot set.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

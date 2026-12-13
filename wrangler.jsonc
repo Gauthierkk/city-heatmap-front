@@ -1,0 +1,11 @@
+// Cloudflare Workers deploy: serves the Vite build (dist/) as static files at the custom
+// domain below. No Worker code runs, so requests are free. Deploy with `npm run deploy`.
+// GitHub Pages still gets a build on each push to main (.github/workflows/deploy.yml).
+{
+  "name": "city-heatmap",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist" },
+  "routes": [{ "pattern": "city-heatmap.gauthierkelly.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
+}
